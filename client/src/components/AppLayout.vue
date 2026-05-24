@@ -1,23 +1,30 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import SideMenu from './SideMenu.vue'
 import { useInterviewStore } from '../stores/interview'
 
 const store = useInterviewStore()
 const router = useRouter()
-const searchKeyword = ref('')
+const route = useRoute()
 const sidebarCollapsed = ref(false)
+
+const currentModule = computed<'knowledge' | 'interview'>(() => {
+  if (route.path.startsWith('/interview')) return 'interview'
+  return 'knowledge'
+})
+
+const navTabs = [
+  { key: 'knowledge' as const, label: '知识库', path: '/' },
+  { key: 'interview' as const, label: '面试模块', path: '/interview/plan' },
+]
+
+function switchModule(tab: typeof navTabs[number]) {
+  router.push(tab.path)
+}
 
 function toggleSidebar() {
   sidebarCollapsed.value = !sidebarCollapsed.value
-}
-
-function handleSearch() {
-  const q = searchKeyword.value.trim()
-  if (q) {
-    router.push(`/category/search?q=${encodeURIComponent(q)}`)
-  }
 }
 
 onMounted(() => {
@@ -39,23 +46,23 @@ onMounted(() => {
           <el-icon :size="24"><Reading /></el-icon>
           <span class="logo-text">InterviewHub</span>
         </router-link>
+        <div class="header-nav">
+          <div
+            v-for="tab in navTabs"
+            :key="tab.key"
+            class="nav-tab"
+            :class="{ active: currentModule === tab.key }"
+            @click="switchModule(tab)"
+          >
+            {{ tab.label }}
+          </div>
+        </div>
       </div>
-      <div class="header-center">
-        <el-input
-          v-model="searchKeyword"
-          placeholder="搜索面试题..."
-          clearable
-          :prefix-icon="Search"
-          class="search-input"
-          @keyup.enter="handleSearch"
-        />
-      </div>
-      <div class="header-right" />
     </el-header>
 
     <el-container class="main-container">
       <el-aside :width="sidebarCollapsed ? '64px' : '260px'" class="app-aside">
-        <SideMenu :collapsed="sidebarCollapsed" />
+        <SideMenu :collapsed="sidebarCollapsed" :module="currentModule" />
       </el-aside>
 
       <el-main class="app-main">
@@ -106,14 +113,33 @@ onMounted(() => {
   font-weight: 600;
 }
 
-.header-center {
-  flex: 1;
-  max-width: 500px;
-  margin: 0 40px;
+.header-nav {
+  display: flex;
+  align-items: center;
+  margin-left: 32px;
+  height: 60px;
 }
 
-.search-input {
-  width: 100%;
+.nav-tab {
+  padding: 0 20px;
+  height: 60px;
+  line-height: 60px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #606266;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+  user-select: none;
+}
+
+.nav-tab:hover {
+  color: #409eff;
+}
+
+.nav-tab.active {
+  color: #409eff;
+  border-bottom-color: #409eff;
 }
 
 .main-container {
